@@ -8,6 +8,7 @@ use SilverShop\DeliveryScheduling\Model\DeliverySlot;
 use SilverShop\Model\Order;
 use SilverStripe\Control\Email\Email;
 use SilverStripe\Dev\SapphireTest;
+use SilverStripe\i18n\i18n;
 
 /**
  * The order-level window storage, the chosen-window summary, the scheduled / out-for-delivery mails and the
@@ -56,6 +57,24 @@ class OrderSchedulingExtensionTest extends SapphireTest
         $summary = $order->SelectedWindowSummary();
         $this->assertStringContainsString('17:00–18:00', $summary);
         $this->assertStringContainsString('2026', $summary);
+    }
+
+    public function testSummaryDateIsInTheShopsLanguage(): void
+    {
+        $slot = $this->slot();
+        $order = Order::create(['RequestedDate' => '2026-01-05', 'DeliverySlotID' => $slot->ID]);
+        $order->write();
+
+        $locale = i18n::get_locale();
+        try {
+            i18n::set_locale('en_US');
+            $this->assertSame('Monday 5 January 2026 · 17:00–18:00', $order->SelectedWindowSummary());
+
+            i18n::set_locale('nl_NL');
+            $this->assertSame('maandag 5 januari 2026 · 17:00–18:00', $order->SelectedWindowSummary());
+        } finally {
+            i18n::set_locale($locale);
+        }
     }
 
     public function testAsapSummary(): void

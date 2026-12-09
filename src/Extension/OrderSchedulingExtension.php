@@ -13,6 +13,7 @@ use SilverStripe\Forms\DatetimeField;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\ORM\DataObject;
+use SilverStripe\ORM\FieldType\DBDate;
 use SilverStripe\ORM\FieldType\DBDatetime;
 
 /**
@@ -101,8 +102,11 @@ class OrderSchedulingExtension extends Extension
 
         $parts = [];
         if ($date !== '') {
-            $ts = strtotime($date);
-            $parts[] = $ts === false ? $date : date('D j M Y', $ts);
+            // In the shop's language ("Thursday 10 December 2026", "donderdag 10 december 2026").
+            $field = DBDate::create('RequestedDate');
+            $field->setValue(substr($date, 0, 10));
+            $nice = (string) $field->Format('EEEE d MMMM y');
+            $parts[] = $nice !== '' ? $nice : $date;
         }
         if ($slot instanceof DeliverySlot) {
             $range = $slot->TimeRange();
