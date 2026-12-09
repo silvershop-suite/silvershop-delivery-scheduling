@@ -20,8 +20,8 @@ use Throwable;
  *   - delivery.scheduled        — confirms the chosen window when the order is placed.
  *   - delivery.out_for_delivery — tells the buyer their order is on its way.
  *
- * Self-contained styling (its own inline-safe `<style>`), like click-and-collect's pickup email — it does not
- * depend on the core 6.2 email shell, so the module stays robust across core 6.1/6.2.
+ * The templates ride core's shared email shell (OrderEmailHeader / OrderEmailFooter), so the emails have the same
+ * header, footer and look as the other shop emails.
  *
  * Each message stamps two headers an optional silvershop-suite/notification-log records with zero coupling (the log
  * only READS headers):

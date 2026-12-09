@@ -1,51 +1,24 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><%t SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail.ScheduledHeading "Your order is scheduled" %></title>
-    <style>
-        body { margin: 0; padding: 0; background: #f5f6f8; color: #1c2733;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-        .shell { max-width: 600px; margin: 0 auto; padding: 24px 16px; }
-        .card { background: #ffffff; border: 1px solid #e3e7ec; border-radius: 12px; padding: 28px; }
-        h1 { font-size: 22px; margin: 0 0 12px; }
-        p { margin: 0 0 14px; font-size: 15px; line-height: 1.5; }
-        .ref { font-weight: 600; font-size: 16px; }
-        .window { background: #eef7f0; border: 1px solid #c7e6cf; border-radius: 10px; padding: 14px; font-size: 15px; margin: 14px 0; }
-        .window strong { display: block; margin-bottom: 4px; }
-        .location { background: #f0f5ff; border: 1px solid #cfe0ff; border-radius: 10px; padding: 14px; font-size: 14px; margin: 14px 0; }
-        .location strong { display: block; margin-bottom: 4px; }
-        .fineprint { color: #8a97a4; font-size: 12px; margin-top: 20px; }
-    </style>
-</head>
-<body>
-<div class="shell">
-    <div class="card">
-        <h1><%t SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail.ScheduledHeading "Your order is scheduled" %></h1>
-
-        <p><%t SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail.ScheduledIntro "Thanks, we have scheduled your order. Here are the details." %></p>
-
-        <% if $Order %>
-            <p class="ref"><%t SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail.Order "Order" %> #$Order.Reference</p>
-        <% end_if %>
-
-        <% if $WindowSummary %>
-            <div class="window">
-                <strong><%t SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail.WindowLabel "Requested window" %></strong>
-                $WindowSummary
-            </div>
-        <% end_if %>
-
-        <% if $StoreAddress %>
-            <div class="location">
-                <% if $StoreName %><strong>$StoreName</strong><% end_if %>
-                $StoreAddress.RAW
-            </div>
-        <% end_if %>
-
-        <p class="fineprint"><%t SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail.ScheduledFineprint "You are receiving this because you scheduled a delivery or pickup for your order." %></p>
-    </div>
-</div>
-</body>
-</html>
+<%-- Sent when an order gets a delivery or pickup window.
+     Rides core's shared shop-email shell (SilverShop\Includes\OrderEmailHeader / OrderEmailFooter), so it has the
+     same header, footer and look as the other shop emails; overriding the shell restyles them all. --%>
+<% include SilverShop\Includes\OrderEmailHeader Modifier="delivery-scheduled" %>
+                        <tr>
+                            <th class="silvershop-email__title-cell" scope="col" colspan="2">
+                                <% if $SiteConfig.ShopEmailBrand %>$SiteConfig.ShopEmailBrand<% else %><span class="silvershop-email__brand">$SiteConfig.Title</span><% end_if %>
+                                <h1 class="silvershop-email__title"><%t SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail.ScheduledHeading "Your order is scheduled" %></h1>
+                            </th>
+                        </tr>
+                        <tr>
+                            <td class="silvershop-email__intro silvershop-typography" colspan="2">
+                                <p><%t SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail.ScheduledIntro "Thanks, we have scheduled your order. Here are the details." %></p>
+                                <% if $Order %><p><strong><%t SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail.Order "Order" %> #$Order.Reference</strong></p><% end_if %>
+                                <% if $WindowSummary %>
+                                    <p style="margin:14px 0;padding:12px 14px;border:1px solid #e5e5e5;background:#f8f8f8;"><strong><%t SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail.WindowLabel "Requested window" %></strong><br>$WindowSummary</p>
+                                <% end_if %>
+                                <% if $StoreAddress %>
+                                    <p style="margin:14px 0;padding:12px 14px;border:1px solid #e5e5e5;background:#f8f8f8;"><% if $StoreName %><strong>$StoreName</strong><br><% end_if %>$StoreAddress.RAW</p>
+                                <% end_if %>
+                                <p style="margin:18px 0 0;color:#888888;font-size:12px;"><%t SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail.ScheduledFineprint "You are receiving this because you scheduled a delivery or pickup for your order." %></p>
+                            </td>
+                        </tr>
+<% include SilverShop\Includes\OrderEmailFooter %>

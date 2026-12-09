@@ -45,8 +45,8 @@ store's own opening days and closing days.
   computed for that request: a crafted value, another store's date, a full slot or a date that is no longer available
   is refused with a message, and never stored on the order.
 
-Two emails are sent, each self-contained (its own inline-safe `<style>`, like the pickup email) and stamped
-with the headers `silvershop-suite/notification-log` reads with zero coupling:
+Two emails are sent, on core's shared email shell (same header, footer and look as the other shop emails), and
+stamped with the headers `silvershop-suite/notification-log` reads with zero coupling:
 
 ```
 X-SilverShop-Order-ID: {OrderID}
