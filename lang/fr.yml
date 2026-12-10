@@ -6,6 +6,9 @@ fr:
     db_Weekday: 'Jour de la semaine'
     db_StartTime: 'Heure de début'
     db_EndTime: 'Heure de fin'
+    db_SplitMinutes: 'Diviser en créneaux de (minutes)'
+    SplitMinutesDesc: 'Divise la plage en créneaux au choix du client, p. ex. 30 : 17:00–21:00 devient 17:00–17:30, 17:30–18:00, etc. La capacité compte alors par créneau. 0 = une seule plage.'
+    SplitLabel: '{minutes} min'
     db_Capacity: 'Capacité (commandes par créneau)'
     db_Mode: 'Disponible pour'
     db_PrepMinutes: 'Temps de préparation (minutes)'
@@ -27,6 +30,8 @@ fr:
     MENUTITLE: 'Planification des livraisons'
   SilverShop\DeliveryScheduling\Extension\OrderSchedulingExtension:
     db_RequestedDate: 'Date souhaitée'
+    db_RequestedStart: 'Souhaité à partir de'
+    db_RequestedEnd: 'Souhaité jusqu''à'
     db_IsAsap: 'Dès que possible'
     db_OutForDelivery: 'En cours de livraison'
     Asap: 'Dès que possible'

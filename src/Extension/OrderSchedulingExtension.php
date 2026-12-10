@@ -35,6 +35,9 @@ class OrderSchedulingExtension extends Extension
 {
     private static array $db = [
         'RequestedDate' => 'Date',
+        // The chosen block of a divided window; empty when the whole window was chosen.
+        'RequestedStart' => 'Time',
+        'RequestedEnd' => 'Time',
         'IsAsap' => 'Boolean',
         'OutForDelivery' => 'Datetime',
     ];
@@ -108,11 +111,10 @@ class OrderSchedulingExtension extends Extension
             $nice = (string) $field->Format('EEEE d MMMM y');
             $parts[] = $nice !== '' ? $nice : $date;
         }
-        if ($slot instanceof DeliverySlot) {
-            $range = $slot->TimeRange();
-            if ($range !== '') {
-                $parts[] = $range;
-            }
+        $range = DeliverySlot::range((string) $owner->RequestedStart, (string) $owner->RequestedEnd)
+            ?: (string) $slot?->TimeRange();
+        if ($range !== '') {
+            $parts[] = $range;
         }
 
         return implode(' · ', $parts);

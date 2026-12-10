@@ -51,6 +51,7 @@ class DeliverySlot extends DataObject
         'Weekday' => 'Int',
         'StartTime' => 'Time',
         'EndTime' => 'Time',
+        'SplitMinutes' => 'Int',
         'Capacity' => 'Int',
         'Mode' => "Enum('delivery,pickup,both','both')",
         'PrepMinutes' => 'Int',
@@ -61,6 +62,7 @@ class DeliverySlot extends DataObject
     private static array $summary_fields = [
         'WeekdayLabel' => 'Weekday',
         'TimeRange' => 'Window',
+        'SplitLabel' => 'Blocks',
         'Mode' => 'Mode',
         'CapacityLabel' => 'Capacity',
         'Enabled.Nice' => 'Enabled',
@@ -84,6 +86,12 @@ class DeliverySlot extends DataObject
         $fields->dataFieldByName('Capacity')?->setDescription(_t(
             self::class . '.CapacityDesc',
             'How many orders this window can take on a single date. 0 = unlimited. A full window is hidden from checkout.'
+        ));
+
+        $fields->dataFieldByName('SplitMinutes')?->setDescription(_t(
+            self::class . '.SplitMinutesDesc',
+            'Divide the window into blocks the customer can choose, e.g. 30: 17:00–21:00 becomes 17:00–17:30, '
+            . '17:30–18:00 and so on. The capacity then counts per block. 0 = one window.'
         ));
 
         $fields->dataFieldByName('PrepMinutes')?->setDescription(_t(
@@ -129,17 +137,52 @@ class DeliverySlot extends DataObject
     }
 
     /**
+     * The times a customer can choose in this window, as [start, end] in H:i: the blocks it is divided into, or the
+     * whole window. Time left over at the end that doesn't fill a block is not offered.
+     *
+     * @return array<int, array{0: string, 1: string}>
+     */
+    public function blocks(): array
+    {
+        $start = strtotime('1970-01-01 ' . $this->StartTime . ' UTC');
+        $end = strtotime('1970-01-01 ' . $this->EndTime . ' UTC');
+        $length = (int) $this->SplitMinutes * 60;
+        $blocks = [];
+        if ($length > 0 && (string) $this->StartTime !== '' && (string) $this->EndTime !== '') {
+            for ($from = (int) $start; $from + $length <= (int) $end; $from += $length) {
+                $blocks[] = [gmdate('H:i', $from), gmdate('H:i', $from + $length)];
+            }
+        }
+
+        return $blocks ?: [[substr((string) $this->StartTime, 0, 5), substr((string) $this->EndTime, 0, 5)]];
+    }
+
+    /**
+     * Whether the customer chooses a block of this window instead of the whole.
+     */
+    public function isDivided(): bool
+    {
+        return count($this->blocks()) > 1;
+    }
+
+    public function SplitLabel(): string
+    {
+        return $this->isDivided()
+            ? _t(self::class . '.SplitLabel', '{minutes} min', ['minutes' => (int) $this->SplitMinutes])
+            : '';
+    }
+
+    public static function range(string $start, string $end): string
+    {
+        return trim(substr($start, 0, 5) . '–' . substr($end, 0, 5), '–');
+    }
+
+    /**
      * "17:00–18:00" (or an empty string if unset) for summaries and the picker label.
      */
     public function TimeRange(): string
     {
-        $start = substr((string) $this->StartTime, 0, 5);
-        $end = substr((string) $this->EndTime, 0, 5);
-        if ($start === '' && $end === '') {
-            return '';
-        }
-
-        return trim($start . '–' . $end, '–');
+        return self::range((string) $this->StartTime, (string) $this->EndTime);
     }
 
     public function WeekdayLabel(): string

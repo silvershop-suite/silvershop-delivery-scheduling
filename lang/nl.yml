@@ -6,6 +6,9 @@ nl:
     db_Weekday: 'Weekdag'
     db_StartTime: 'Begintijd'
     db_EndTime: 'Eindtijd'
+    db_SplitMinutes: 'Verdelen in blokken van (minuten)'
+    SplitMinutesDesc: 'Verdeelt het tijdvak in blokken waaruit de klant kiest, bijv. 30: 17:00–21:00 wordt 17:00–17:30, 17:30–18:00 enzovoort. De capaciteit telt dan per blok. 0 = één tijdvak.'
+    SplitLabel: '{minutes} min'
     db_Capacity: 'Capaciteit (orders per moment)'
     db_Mode: 'Beschikbaar voor'
     db_PrepMinutes: 'Voorbereidingstijd (minuten)'
@@ -27,6 +30,8 @@ nl:
     MENUTITLE: 'Bezorgplanning'
   SilverShop\DeliveryScheduling\Extension\OrderSchedulingExtension:
     db_RequestedDate: 'Gewenste datum'
+    db_RequestedStart: 'Gewenst vanaf'
+    db_RequestedEnd: 'Gewenst tot'
     db_IsAsap: 'Zo snel mogelijk'
     db_OutForDelivery: 'Onderweg'
     Asap: 'Zo snel mogelijk'

@@ -6,6 +6,9 @@ it:
     db_Weekday: 'Giorno della settimana'
     db_StartTime: 'Ora di inizio'
     db_EndTime: 'Ora di fine'
+    db_SplitMinutes: 'Dividi in blocchi di (minuti)'
+    SplitMinutesDesc: 'Divide la fascia in blocchi tra cui il cliente sceglie, ad es. 30: 17:00–21:00 diventa 17:00–17:30, 17:30–18:00 e così via. La capacità vale allora per blocco. 0 = una sola fascia.'
+    SplitLabel: '{minutes} min'
     db_Capacity: 'Capacità (ordini per fascia)'
     db_Mode: 'Disponibile per'
     db_PrepMinutes: 'Tempo di preparazione (minuti)'
@@ -27,6 +30,8 @@ it:
     MENUTITLE: 'Pianificazione consegne'
   SilverShop\DeliveryScheduling\Extension\OrderSchedulingExtension:
     db_RequestedDate: 'Data richiesta'
+    db_RequestedStart: 'Richiesto dalle'
+    db_RequestedEnd: 'Richiesto fino alle'
     db_IsAsap: 'Il prima possibile'
     db_OutForDelivery: 'In consegna'
     Asap: 'Il prima possibile'

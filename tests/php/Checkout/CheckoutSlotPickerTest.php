@@ -322,6 +322,56 @@ class CheckoutSlotPickerTest extends SapphireTest
         $this->assertSame('delivery', CheckoutSlotPicker::contextForMethod($this->method('Car', 'default'))['key']);
     }
 
+    public function testADividedWindowIsChosenPerBlock(): void
+    {
+        $slot = $this->mondaySlot();
+        $slot->update(['EndTime' => '18:30:00', 'SplitMinutes' => 30, 'Capacity' => 1])->write();
+        $this->assertSame([['17:00', '17:30'], ['17:30', '18:00'], ['18:00', '18:30']], $slot->blocks());
+
+        $choice = $slot->ID . '|2026-01-05|17:30';
+        $field = CheckoutSlotPicker::fieldsFor(Order::create())->dataFieldByName(CheckoutSlotPicker::FIELD);
+        $this->assertArrayHasKey($choice, $field->getSource());
+        $this->assertArrayNotHasKey($slot->ID . '|2026-01-05', $field->getSource(), 'not the whole window');
+        $this->assertStringContainsString('<span data-schedule-time-part>17:30–18:00</span>', (string) $field->Field());
+
+        $order = Order::create(['Status' => 'Paid']);
+        $this->assertTrue(CheckoutSlotPicker::applyToOrder($order, [CheckoutSlotPicker::FIELD => $choice]));
+        $order->write();
+        $order = Order::get()->byID($order->ID);
+        $this->assertSame('Monday 5 January 2026 · 17:30–18:00', $order->SelectedWindowSummary());
+        $this->assertSame($choice, CheckoutSlotPicker::choiceOf($order));
+
+        // The capacity (1) counts per block: 17:30 is full now, the others are not.
+        $this->assertFalse(CheckoutSlotPicker::isChoiceValid(Order::create(), $choice));
+        $this->assertTrue(CheckoutSlotPicker::isChoiceValid(Order::create(), $slot->ID . '|2026-01-05|17:00'));
+        $this->assertFalse(CheckoutSlotPicker::isChoiceValid(Order::create(), $slot->ID . '|2026-01-05|17:15'), 'made up');
+
+        // The order keeps its time when the shop changes the window later.
+        $slot->update(['SplitMinutes' => 0, 'StartTime' => '12:00:00'])->write();
+        $this->assertSame('Monday 5 January 2026 · 17:30–18:00', $order->SelectedWindowSummary());
+    }
+
+    public function testPreparationTimeCountsPerBlock(): void
+    {
+        DBDatetime::set_mock_now('2026-01-05 17:10:00');
+        $slot = $this->mondaySlot();
+        $slot->update(['EndTime' => '19:00:00', 'SplitMinutes' => 30, 'PrepMinutes' => 45])->write();
+        $order = Order::create();
+
+        $this->assertFalse(CheckoutSlotPicker::isChoiceValid($order, $slot->ID . '|2026-01-05|17:30'));
+        $this->assertTrue(CheckoutSlotPicker::isChoiceValid($order, $slot->ID . '|2026-01-05|18:00'));
+    }
+
+    public function testBlocksThatDontFit(): void
+    {
+        $slot = DeliverySlot::create(['StartTime' => '17:00:00', 'EndTime' => '18:10:00', 'SplitMinutes' => 30]);
+        $this->assertSame([['17:00', '17:30'], ['17:30', '18:00']], $slot->blocks(), 'the last ten minutes are not offered');
+
+        $slot->SplitMinutes = 120;
+        $this->assertSame([['17:00', '18:10']], $slot->blocks(), 'a block longer than the window: the whole window');
+        $this->assertFalse($slot->isDivided());
+    }
+
     private function method(string $name, string $choice): ShippingMethod
     {
         $method = ShippingMethod::create(['Name' => $name, 'ScheduleChoice' => $choice]);

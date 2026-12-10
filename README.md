@@ -23,7 +23,8 @@ store's own opening days and closing days.
   No slots needed.
 - **`DeliverySlot`** — a recurring weekly window template: a weekday, a start/end time, a `Capacity`
   (orders per window; 0 = unlimited), a `Mode` (delivery / pickup / both) and an optional per-slot
-  `PrepMinutes`. Managed in a **Delivery scheduling** CMS admin. No dated-event catalogue — windows roll
+  `PrepMinutes`. It can be **divided into blocks** (`SplitMinutes`, e.g. 30: 17:00–21:00 becomes half hours, with the
+  capacity and preparation time per block), as restaurants and meal services do. Managed in a **Delivery scheduling** CMS admin. No dated-event catalogue — windows roll
   forward automatically.
 - **`SlotAvailabilityService`** — turns the templates into concrete bookable `(date, slot)` windows for the
   next N days, composing the rules:

@@ -209,9 +209,7 @@ class CheckoutSlotPicker
             foreach ($windows as $window) {
                 $value = (string) $window->Value;
                 if (!isset($labels[$value])) {
-                    $slot = $window->Slot;
-                    $time = $slot instanceof DeliverySlot ? (string) $slot->StartTime : '';
-                    $sortKeys[$value] = $window->DateYmd . ' ' . $time;
+                    $sortKeys[$value] = $window->DateYmd . ' ' . $window->Start;
                     $labels[$value] = (string) $window->Label;
                     $days[$value] = [
                         'Day' => (string) $window->DateYmd,
@@ -290,7 +288,13 @@ class CheckoutSlotPicker
         }
         $date = (string) $order->getField('RequestedDate');
 
-        return $date === '' ? null : (int) $order->getField('DeliverySlotID') . '|' . substr($date, 0, 10);
+        if ($date === '') {
+            return null;
+        }
+        $start = substr((string) $order->getField('RequestedStart'), 0, 5);
+
+        return (int) $order->getField('DeliverySlotID') . '|' . substr($date, 0, 10)
+            . ($start === '' ? '' : '|' . $start);
     }
 
     /**
@@ -330,9 +334,7 @@ class CheckoutSlotPicker
     public static function applyToOrder(Order $order, array $data, ?int $shippingMethodId = null): bool
     {
         if (self::submittedContext($order, $shippingMethodId)['key'] === self::CONTEXT_NONE) {
-            $order->setField('IsAsap', false);
-            $order->setField('DeliverySlotID', 0);
-            $order->setField('RequestedDate', null);
+            self::store($order, false, 0, null);
 
             return false;
         }
@@ -344,23 +346,49 @@ class CheckoutSlotPicker
         $choice = (string) $data[self::FIELD];
         $slotId = 0;
         $date = '';
+        $start = '';
         if ($choice !== self::ASAP) {
-            if (preg_match('/^(\d+)\|(\d{4}-\d{2}-\d{2})$/', $choice, $matches) !== 1) {
+            if (preg_match('/^(\d+)\|(\d{4}-\d{2}-\d{2})(?:\|(\d{2}:\d{2}))?$/', $choice, $matches) !== 1) {
                 return false;
             }
             $slotId = (int) $matches[1];
             $date = $matches[2];
+            $start = $matches[3] ?? '';
         }
         if (!self::isChoiceValid($order, $choice, $shippingMethodId)) {
             return false;
         }
 
         $isAsap = $choice === self::ASAP;
-        $order->setField('IsAsap', $isAsap);
-        $order->setField('DeliverySlotID', $slotId);
-        $order->setField('RequestedDate', $isAsap ? self::earliestAsapDate($order, $shippingMethodId) : $date);
+        self::store(
+            $order,
+            $isAsap,
+            $slotId,
+            $isAsap ? self::earliestAsapDate($order, $shippingMethodId) : $date,
+            $start
+        );
 
         return true;
+    }
+
+    /**
+     * Put the choice on the order. $start is the start (H:i) of the chosen block of a divided window.
+     */
+    private static function store(Order $order, bool $isAsap, int $slotId, ?string $date, string $start = ''): void
+    {
+        $end = '';
+        $slot = $start === '' ? null : DeliverySlot::get()->byID($slotId);
+        foreach ($slot instanceof DeliverySlot ? $slot->blocks() : [] as [$from, $to]) {
+            if ($from === $start) {
+                $end = $to;
+            }
+        }
+
+        $order->setField('IsAsap', $isAsap);
+        $order->setField('DeliverySlotID', $slotId);
+        $order->setField('RequestedDate', $date);
+        $order->setField('RequestedStart', $start === '' ? null : $start . ':00');
+        $order->setField('RequestedEnd', $end === '' ? null : $end . ':00');
     }
 
     private static function earliestAsapDate(Order $order, ?int $shippingMethodId = null): string

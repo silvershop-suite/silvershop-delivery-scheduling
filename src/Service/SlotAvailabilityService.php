@@ -101,7 +101,7 @@ class SlotAvailabilityService
      * The bookable choices for a fulfilment mode and (pickup) store, as template-friendly rows:
      * ArrayData{SlotID (0 in date-only mode), Slot (null in date-only mode), DateYmd, Date, CapacityLeft
      * (-1 = unlimited), Value, Label, DayName ("Today", "Saturday"), DayDate ("Thu 10 Dec", "12 Dec"), DayShort, Time}.
-     * Value is the "slotID|Y-m-d" token the checkout stores.
+     * Value is the token the checkout sends: "slotID|Y-m-d", plus "|H:i" for a block of a divided window.
      *
      * @param bool|null $dateOnly a date without (true) or with (false) a time slot; null follows the shop's setting
      * @return ArrayList<ArrayData>
@@ -124,7 +124,7 @@ class SlotAvailabilityService
     }
 
     /**
-     * Whether a submitted choice ("slotID|Y-m-d" or the ASAP sentinel) is bookable right now for this mode and store.
+     * Whether a submitted choice (a window's Value or the ASAP sentinel) is bookable right now for this mode and store.
      * The server-side check behind the checkout: a crafted, stale or other-store value is refused.
      */
     public function isFeasible(
@@ -216,9 +216,10 @@ class SlotAvailabilityService
 
     /**
      * Remaining capacity for a window on a given date: its capacity minus the placed orders already holding it.
-     * A window with no capacity set is unlimited and returns PHP_INT_MAX.
+     * A window with no capacity set is unlimited and returns PHP_INT_MAX. For a divided window the capacity counts per
+     * block: $start is the block's start time (H:i).
      */
-    public function capacityLeft(DeliverySlot $slot, string $ymd): int
+    public function capacityLeft(DeliverySlot $slot, string $ymd, string $start = ''): int
     {
         $capacity = (int) $slot->Capacity;
         if ($capacity <= 0) {
@@ -231,13 +232,16 @@ class SlotAvailabilityService
             ['AdminCancelled', 'MemberCancelled']
         ));
 
-        $used = Order::get()->filter([
+        $orders = Order::get()->filter([
             'DeliverySlotID' => (int) $slot->ID,
             'RequestedDate' => $ymd,
             'Status' => $holding,
-        ])->count();
+        ]);
+        if ($start !== '') {
+            $orders = $orders->filter('RequestedStart', $start . ':00');
+        }
 
-        return max(0, $capacity - $used);
+        return max(0, $capacity - $orders->count());
     }
 
     /**
@@ -349,18 +353,18 @@ class SlotAvailabilityService
                     continue;
                 }
 
-                $slotStartTs = strtotime($ymd . ' ' . $this->timeValue($slot->StartTime));
-                if ($slotStartTs === false || $slotStartTs < $nowTs + $slot->prepMinutes($globalPrep) * 60) {
-                    continue;
-                }
+                $divided = $slot->isDivided();
+                foreach ($slot->blocks() as [$start, $end]) {
+                    $startTs = strtotime($ymd . ' ' . $this->timeValue($start));
+                    if ($startTs === false || $startTs < $nowTs + $slot->prepMinutes($globalPrep) * 60) {
+                        continue;
+                    }
 
-                $capacity = (int) $slot->Capacity;
-                $left = $capacity > 0 ? $this->capacityLeft($slot, $ymd) : -1;
-                if ($capacity > 0 && $left <= 0) {
-                    continue;
+                    $left = (int) $slot->Capacity > 0 ? $this->capacityLeft($slot, $ymd, $divided ? $start : '') : -1;
+                    if ($left !== 0) {
+                        $out->push($this->row($slot, $ymd, $left, $start, $end, $divided));
+                    }
                 }
-
-                $out->push($this->row($slot, $ymd, $left));
             }
         }
 
@@ -454,11 +458,18 @@ class SlotAvailabilityService
         return false;
     }
 
-    private function row(?DeliverySlot $slot, string $ymd, int $left): ArrayData
-    {
+    private function row(
+        ?DeliverySlot $slot,
+        string $ymd,
+        int $left,
+        string $start = '',
+        string $end = '',
+        bool $isBlock = false
+    ): ArrayData {
         $date = DBDate::create('RequestedDate');
         $date->setValue($ymd);
         $slotId = $slot instanceof DeliverySlot ? (int) $slot->ID : 0;
+        $time = DeliverySlot::range($start, $end);
 
         return ArrayData::create([
             'SlotID' => $slotId,
@@ -466,22 +477,22 @@ class SlotAvailabilityService
             'DateYmd' => $ymd,
             'Date' => $date,
             'CapacityLeft' => $left,
-            'Value' => $slotId . '|' . $ymd,
-            'Label' => $this->label($slot, $date),
+            'Value' => $slotId . '|' . $ymd . ($isBlock ? '|' . $start : ''),
+            'Start' => $start,
+            'Label' => $this->label($date, $time),
             'DayName' => $this->dayName($date, $ymd),
             'DayDate' => rtrim((string) $date->Format($this->isNear($ymd) ? 'EEE d MMM' : 'd MMM'), '.'),
             'DayShort' => rtrim((string) $date->Format('EEE d MMM'), '.'),
-            'Time' => $slot instanceof DeliverySlot ? $slot->TimeRange() : '',
+            'Time' => $time,
         ]);
     }
 
-    private function label(?DeliverySlot $slot, DBDate $date): string
+    private function label(DBDate $date, string $time): string
     {
         // Localised day name and month ("Mon 24 Nov", "ma 24 nov.").
         $datePart = (string) $date->Format('EEE d MMM');
-        $range = $slot instanceof DeliverySlot ? $slot->TimeRange() : '';
 
-        return $range !== '' ? $datePart . ' · ' . $range : $datePart;
+        return $time !== '' ? $datePart . ' · ' . $time : $datePart;
     }
 
     private function isNear(string $ymd): bool
