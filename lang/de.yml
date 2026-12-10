@@ -35,11 +35,12 @@ de:
     OutForDelivery: 'Unterwegs'
     OutForDeliveryDesc: 'Setzen Sie dies, um den Kunden zu benachrichtigen, dass seine Bestellung unterwegs ist. Beim Speichern wird einmalig eine E-Mail gesendet.'
   SilverShop\DeliveryScheduling\Checkout\CheckoutSlotPicker:
-    Legend: 'Wählen Sie eine Liefer- / Abholzeit'
     Asap: 'So schnell wie möglich'
-    Left: 'noch {count}'
     NoWindows: 'Derzeit sind keine Liefer- oder Abholzeiten verfügbar; wir melden uns, um einen Termin zu vereinbaren.'
-    LegendDate: 'Wählen Sie ein Liefer- / Abholdatum'
+    Legend: 'Tag und Uhrzeit'
+    LegendDate: 'Tag'
+    PickupDay: 'Abholtag'
+    DeliveryDay: 'Liefertag'
   SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail:
     SubjectScheduled: 'Ihre Bestellung #{OrderNo} ist terminiert'
     SubjectOut: 'Ihre Bestellung #{OrderNo} ist unterwegs'
@@ -77,5 +78,18 @@ de:
     Required: 'Bitte wählen Sie ein Datum.'
     Unavailable: 'Dieses Datum ist für die gewählte Lieferung oder Abholung (nicht mehr) verfügbar. Bitte wählen Sie ein anderes.'
     NoneForMethod: 'Für diese Auswahl sind derzeit keine Termine verfügbar; wir melden uns, um einen Termin zu vereinbaren.'
+    Time: 'Uhrzeit'
+    Later: 'Später'
+    LaterDays: 'weitere Tage'
   SilverShop\DeliveryScheduling\Checkout\DeliveryScheduleCheckoutComponent:
     Unavailable: 'Dieses Datum ist (nicht mehr) verfügbar. Bitte wählen Sie ein anderes.'
+  SilverShop\DeliveryScheduling\Service\SlotAvailabilityService:
+    Today: 'Heute'
+    Tomorrow: 'Morgen'
+  SilverShop\DeliveryScheduling\Extension\ShippingMethodScheduleExtension:
+    Choice: 'Der Kunde wählt'
+    ChoiceDefault: 'Wie unter Einstellungen > Shop festgelegt'
+    ChoiceNone: 'Nichts, z. B. bei einem Paketdienst'
+    ChoiceDate: 'Einen Tag'
+    ChoiceSlots: 'Einen Tag und eine Uhrzeit'
+    ChoiceDesc: 'Was die Kasse zum Liefer- oder Abholtermin fragt, wenn diese Methode gewählt ist.'

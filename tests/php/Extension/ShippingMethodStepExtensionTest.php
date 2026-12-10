@@ -93,6 +93,7 @@ class ShippingMethodStepExtensionTest extends SapphireTest
 
         $field = $form->Fields()->dataFieldByName(CheckoutSlotPicker::FIELD);
         $this->assertInstanceOf(SchedulePickerField::class, $field);
+        $this->assertSame($form, $field->getForm(), 'it reads the chosen shipping method from the form');
         $this->assertArrayHasKey('0|2026-01-06', $field->getSource());
         $this->assertArrayNotHasKey('0|2026-01-10', $field->getSource(), 'no Saturday');
 

@@ -36,3 +36,13 @@ Only:
 SilverShop\DeliveryScheduling\Model\DeliverySlot:
   extensions:
     - SilverShop\DeliveryScheduling\Extension\DeliverySlotStoreLocationExtension
+
+---
+Name: silvershop-delivery-scheduling-shipping
+Only:
+  classexists: 'SilverShop\Shipping\Model\ShippingMethod'
+---
+# Per shipping method: ask nothing, a day, or a day and a time.
+SilverShop\Shipping\Model\ShippingMethod:
+  extensions:
+    - SilverShop\DeliveryScheduling\Extension\ShippingMethodScheduleExtension

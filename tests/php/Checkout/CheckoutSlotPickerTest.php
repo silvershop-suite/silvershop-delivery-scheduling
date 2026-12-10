@@ -256,4 +256,77 @@ class CheckoutSlotPickerTest extends SapphireTest
         $this->assertTrue(CheckoutSlotPicker::isChoiceValid($order, '0|2026-01-06', (int) $atHighStreet->ID));
         $this->assertFalse(CheckoutSlotPicker::isChoiceValid($order, '0|2026-01-06', (int) $atRiverside->ID), 'Riverside is closed that day');
     }
+
+    public function testEachOptionKnowsItsDayAndTime(): void
+    {
+        $slot = $this->mondaySlot();
+        $slot->Capacity = 5;
+        $slot->write();
+        $field = CheckoutSlotPicker::fieldsFor(Order::create())->dataFieldByName(CheckoutSlotPicker::FIELD);
+
+        $html = (string) $field->Field();
+        $this->assertStringContainsString('data-day="2026-01-05" data-day-name="Today" data-day-date="Mon 5 Jan"', $html);
+        $this->assertStringContainsString('data-day="2026-01-12" data-day-name="Monday" data-day-date="12 Jan"', $html);
+        $this->assertStringContainsString('<span data-schedule-time-part>17:00–18:00</span>', $html);
+        $this->assertStringContainsString('data-schedule-day-first', $html);
+        $this->assertStringNotContainsString('left)', $html, 'how many orders still fit is not shown');
+
+        Config::modify()->set(SchedulePickerField::class, 'day_first', false);
+        $this->assertStringNotContainsString('data-schedule-day-first', (string) $field->Field());
+    }
+
+    public function testAnEarlierChoiceStaysSelected(): void
+    {
+        $slot = $this->mondaySlot();
+        $order = Order::create(['DeliverySlotID' => $slot->ID, 'RequestedDate' => '2026-01-12']);
+        $field = CheckoutSlotPicker::fieldsFor($order)->dataFieldByName(CheckoutSlotPicker::FIELD);
+        $this->assertSame($slot->ID . '|2026-01-12', $field->getValue());
+
+        $gone = Order::create(['DeliverySlotID' => $slot->ID, 'RequestedDate' => '2025-12-29']);
+        $field = CheckoutSlotPicker::fieldsFor($gone)->dataFieldByName(CheckoutSlotPicker::FIELD);
+        $this->assertSame(CheckoutSlotPicker::ASAP, $field->getValue(), 'a date in the past is not');
+    }
+
+    public function testAMethodThatAsksNothing(): void
+    {
+        $slot = $this->mondaySlot();
+        $parcel = $this->method('Parcel', 'none');
+        $this->assertSame(CheckoutSlotPicker::CONTEXT_NONE, CheckoutSlotPicker::contextForMethod($parcel)['key']);
+
+        // Without script the list is sent along: accepted, but not stored, and an earlier choice goes.
+        $order = Order::create(['DeliverySlotID' => $slot->ID, 'RequestedDate' => '2026-01-05']);
+        $data = [CheckoutSlotPicker::FIELD => $slot->ID . '|2026-01-05'];
+        $this->assertTrue(CheckoutSlotPicker::isChoiceValid($order, $data[CheckoutSlotPicker::FIELD], (int) $parcel->ID));
+        $this->assertFalse(CheckoutSlotPicker::applyToOrder($order, $data, (int) $parcel->ID));
+        $this->assertFalse($order->HasSchedule());
+
+        $order = Order::create(['IsAsap' => true, 'RequestedDate' => '2026-01-05']);
+        CheckoutSlotPicker::applyToOrder($order, [], (int) $parcel->ID);
+        $this->assertFalse($order->HasSchedule(), 'also when nothing is sent');
+    }
+
+    public function testAMethodCanAskADayWhileTheShopUsesTimes(): void
+    {
+        $slot = $this->mondaySlot();
+        $method = $this->method('Van', 'date');
+        $context = CheckoutSlotPicker::contextForMethod($method);
+        $this->assertSame('delivery-date', $context['key']);
+        $this->assertTrue($context['dateOnly']);
+
+        $order = Order::create();
+        $this->assertTrue(CheckoutSlotPicker::isChoiceValid($order, '0|2026-01-06', (int) $method->ID));
+        $this->assertFalse(CheckoutSlotPicker::isChoiceValid($order, $slot->ID . '|2026-01-05', (int) $method->ID));
+
+        // The same choice as the shop's setting needs no context of its own.
+        $this->assertSame('delivery', CheckoutSlotPicker::contextForMethod($this->method('Bike', 'slots'))['key']);
+        $this->assertSame('delivery', CheckoutSlotPicker::contextForMethod($this->method('Car', 'default'))['key']);
+    }
+
+    private function method(string $name, string $choice): ShippingMethod
+    {
+        $method = ShippingMethod::create(['Name' => $name, 'ScheduleChoice' => $choice]);
+        $method->write();
+
+        return $method;
+    }
 }

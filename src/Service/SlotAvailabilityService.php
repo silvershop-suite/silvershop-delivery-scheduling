@@ -46,6 +46,8 @@ class SlotAvailabilityService
 
     private ?ScheduleSettings $settings = null;
 
+    private string $today = '';
+
     /** @var array<string, bool> */
     private array $openMemo = [];
 
@@ -98,17 +100,25 @@ class SlotAvailabilityService
     /**
      * The bookable choices for a fulfilment mode and (pickup) store, as template-friendly rows:
      * ArrayData{SlotID (0 in date-only mode), Slot (null in date-only mode), DateYmd, Date, CapacityLeft
-     * (-1 = unlimited), Value, Label}. Value is the "slotID|Y-m-d" token the checkout stores.
+     * (-1 = unlimited), Value, Label, DayName ("Today", "Saturday"), DayDate ("Thu 10 Dec", "12 Dec"), DayShort, Time}.
+     * Value is the "slotID|Y-m-d" token the checkout stores.
      *
+     * @param bool|null $dateOnly a date without (true) or with (false) a time slot; null follows the shop's setting
      * @return ArrayList<ArrayData>
      */
-    public function windowsFor(string $mode, ?DataObject $store, ?DBDatetime $now = null): ArrayList
-    {
+    public function windowsFor(
+        string $mode,
+        ?DataObject $store,
+        ?DBDatetime $now = null,
+        ?bool $dateOnly = null
+    ): ArrayList {
         $nowTs = $this->nowTimestamp($now);
         $earliest = $this->earliestYmd($store, $nowTs);
         $last = date('Y-m-d', (int) strtotime(sprintf('+%d day', $this->settings()->horizonDays), $nowTs));
 
-        return $this->isDateOnly()
+        $this->today = date('Y-m-d', $nowTs);
+
+        return ($dateOnly ?? $this->isDateOnly())
             ? $this->dateWindows($store, $earliest, $last)
             : $this->slotWindows($mode, $store, $nowTs, $earliest, $last);
     }
@@ -117,13 +127,18 @@ class SlotAvailabilityService
      * Whether a submitted choice ("slotID|Y-m-d" or the ASAP sentinel) is bookable right now for this mode and store.
      * The server-side check behind the checkout: a crafted, stale or other-store value is refused.
      */
-    public function isFeasible(string $choice, string $mode, ?DataObject $store, ?DBDatetime $now = null): bool
-    {
+    public function isFeasible(
+        string $choice,
+        string $mode,
+        ?DataObject $store,
+        ?DBDatetime $now = null,
+        ?bool $dateOnly = null
+    ): bool {
         if ($choice === 'asap') {
             return $this->isAsapEnabled();
         }
 
-        foreach ($this->windowsFor($mode, $store, $now) as $window) {
+        foreach ($this->windowsFor($mode, $store, $now, $dateOnly) as $window) {
             if ((string) $window->Value === $choice) {
                 return true;
             }
@@ -453,6 +468,10 @@ class SlotAvailabilityService
             'CapacityLeft' => $left,
             'Value' => $slotId . '|' . $ymd,
             'Label' => $this->label($slot, $date),
+            'DayName' => $this->dayName($date, $ymd),
+            'DayDate' => rtrim((string) $date->Format($this->isNear($ymd) ? 'EEE d MMM' : 'd MMM'), '.'),
+            'DayShort' => rtrim((string) $date->Format('EEE d MMM'), '.'),
+            'Time' => $slot instanceof DeliverySlot ? $slot->TimeRange() : '',
         ]);
     }
 
@@ -463,6 +482,23 @@ class SlotAvailabilityService
         $range = $slot instanceof DeliverySlot ? $slot->TimeRange() : '';
 
         return $range !== '' ? $datePart . ' · ' . $range : $datePart;
+    }
+
+    private function isNear(string $ymd): bool
+    {
+        return $ymd === $this->today || $ymd === $this->nextDay($this->today);
+    }
+
+    private function dayName(DBDate $date, string $ymd): string
+    {
+        if ($this->isNear($ymd)) {
+            return $ymd === $this->today
+                ? _t(self::class . '.Today', 'Today')
+                : _t(self::class . '.Tomorrow', 'Tomorrow');
+        }
+
+        return mb_convert_case(mb_substr($name = (string) $date->Format('EEEE'), 0, 1), MB_CASE_UPPER)
+            . mb_substr($name, 1);
     }
 
     private function nextDay(string $ymd): string

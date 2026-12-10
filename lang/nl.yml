@@ -35,11 +35,12 @@ nl:
     OutForDelivery: 'Onderweg'
     OutForDeliveryDesc: 'Stel dit in om de klant te laten weten dat de order onderweg is. Bij opslaan ontvangt de klant eenmalig een e-mail.'
   SilverShop\DeliveryScheduling\Checkout\CheckoutSlotPicker:
-    Legend: 'Kies een bezorg- / afhaaltijd'
     Asap: 'Zo snel mogelijk'
-    Left: 'nog {count}'
     NoWindows: 'Er zijn op dit moment geen bezorg- of afhaaltijden beschikbaar; we nemen contact met je op om een tijd af te spreken.'
-    LegendDate: 'Kies een bezorg- / afhaaldatum'
+    Legend: 'Dag en tijd'
+    LegendDate: 'Dag'
+    PickupDay: 'Afhaaldag'
+    DeliveryDay: 'Bezorgdag'
   SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail:
     SubjectScheduled: 'Je bestelling #{OrderNo} is ingepland'
     SubjectOut: 'Je bestelling #{OrderNo} is onderweg'
@@ -77,5 +78,18 @@ nl:
     Required: 'Kies een datum.'
     Unavailable: 'Deze datum is (niet meer) beschikbaar voor de gekozen bezorging of afhaling. Kies een andere datum.'
     NoneForMethod: 'Voor deze keuze zijn nu geen datums beschikbaar; we nemen contact met je op om een datum af te spreken.'
+    Time: 'Tijd'
+    Later: 'Later'
+    LaterDays: 'meer dagen'
   SilverShop\DeliveryScheduling\Checkout\DeliveryScheduleCheckoutComponent:
     Unavailable: 'Deze datum is (niet meer) beschikbaar. Kies een andere datum.'
+  SilverShop\DeliveryScheduling\Service\SlotAvailabilityService:
+    Today: 'Vandaag'
+    Tomorrow: 'Morgen'
+  SilverShop\DeliveryScheduling\Extension\ShippingMethodScheduleExtension:
+    Choice: 'Klant kiest'
+    ChoiceDefault: 'Zoals ingesteld bij Instellingen > Shop'
+    ChoiceNone: 'Niets, bijv. bij een pakketdienst'
+    ChoiceDate: 'Een dag'
+    ChoiceSlots: 'Een dag en een tijd'
+    ChoiceDesc: 'Wat de checkout vraagt over het bezorg- of afhaalmoment als deze methode is gekozen.'

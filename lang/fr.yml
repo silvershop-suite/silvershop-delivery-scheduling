@@ -35,11 +35,12 @@ fr:
     OutForDelivery: 'En cours de livraison'
     OutForDeliveryDesc: 'Définissez ceci pour informer le client que sa commande est en route. L''enregistrement lui envoie un e-mail une seule fois.'
   SilverShop\DeliveryScheduling\Checkout\CheckoutSlotPicker:
-    Legend: 'Choisissez un horaire de livraison / retrait'
     Asap: 'Dès que possible'
-    Left: '{count} restant(s)'
     NoWindows: 'Aucun créneau de livraison ou de retrait n''est actuellement disponible ; nous vous contacterons pour convenir d''un horaire.'
-    LegendDate: 'Choisissez une date de livraison / retrait'
+    Legend: 'Jour et heure'
+    LegendDate: 'Jour'
+    PickupDay: 'Jour de retrait'
+    DeliveryDay: 'Jour de livraison'
   SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail:
     SubjectScheduled: 'Votre commande #{OrderNo} est programmée'
     SubjectOut: 'Votre commande #{OrderNo} est en route'
@@ -77,5 +78,18 @@ fr:
     Required: 'Veuillez choisir une date.'
     Unavailable: 'Cette date n''est pas (plus) disponible pour la livraison ou le retrait choisi. Veuillez en choisir une autre.'
     NoneForMethod: 'Aucune date n''est disponible pour ce choix pour le moment ; nous vous contacterons pour convenir d''une date.'
+    Time: 'Heure'
+    Later: 'Plus tard'
+    LaterDays: 'autres jours'
   SilverShop\DeliveryScheduling\Checkout\DeliveryScheduleCheckoutComponent:
     Unavailable: 'Cette date n''est pas (plus) disponible. Veuillez en choisir une autre.'
+  SilverShop\DeliveryScheduling\Service\SlotAvailabilityService:
+    Today: 'Aujourd''hui'
+    Tomorrow: 'Demain'
+  SilverShop\DeliveryScheduling\Extension\ShippingMethodScheduleExtension:
+    Choice: 'Le client choisit'
+    ChoiceDefault: 'Selon Paramètres > Boutique'
+    ChoiceNone: 'Rien, p. ex. pour un transporteur'
+    ChoiceDate: 'Un jour'
+    ChoiceSlots: 'Un jour et une heure'
+    ChoiceDesc: 'Ce que la commande demande sur le moment de livraison ou de retrait lorsque ce mode est choisi.'

@@ -40,7 +40,10 @@ store's own opening days and closing days.
   shipping-method step (core `updateShippingMethodForm` / `onSetShippingMethod` hooks); in the single-page checkout,
   `DeliveryScheduleCheckoutComponent` is added to core's component list. No core or theme edit.
   The shipping method is chosen on the same form, so the picker holds the dates of every method (delivery, pickup,
-  pickup at each store) and a small script shows only those of the selected method.
+  pickup at each store) and a small script shows only those of the selected method. The customer picks a **day first**
+  (today, tomorrow, ..., "Later" for more) and then one of that day's times; without script it is one list.
+- **Per shipping method** (silvershop/shipping, field "Customer chooses"): nothing, a day, or a day and a time. Use
+  "nothing" for a parcel service, which plans its own delivery. The default follows the shop's setting.
 - **Server-side check** — the submitted value is checked again on submit against the chosen method, with dates
   computed for that request: a crafted value, another store's date, a full slot or a date that is no longer available
   is refused with a message, and never stored on the order.
@@ -89,6 +92,13 @@ comes from its `PickupStoreLocation()`):
 SilverShop\DeliveryScheduling\Checkout\CheckoutSlotPicker:
   pickup_method_classes:
     - 'SilverShop\ClickAndCollect\Model\PickupShippingMethod'
+```
+
+For a site that builds its own picker on the list (e.g. a calendar), turn the day-first choice off:
+
+```yaml
+SilverShop\DeliveryScheduling\Forms\SchedulePickerField:
+  day_first: false
 ```
 
 ## Roadmap

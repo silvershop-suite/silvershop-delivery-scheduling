@@ -52,16 +52,9 @@ class DeliveryScheduleCheckoutComponent extends CheckoutComponent
 
     public function getData(Order $order): array
     {
-        if ((bool) $order->getField('IsAsap')) {
-            return [CheckoutSlotPicker::FIELD => CheckoutSlotPicker::ASAP];
-        }
+        $choice = CheckoutSlotPicker::choiceOf($order);
 
-        $date = (string) $order->getField('RequestedDate');
-        if ($date === '') {
-            return [];
-        }
-
-        return [CheckoutSlotPicker::FIELD => (int) $order->getField('DeliverySlotID') . '|' . substr($date, 0, 10)];
+        return $choice === null ? [] : [CheckoutSlotPicker::FIELD => $choice];
     }
 
     public function setData(Order $order, array $data): Order

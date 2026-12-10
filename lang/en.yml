@@ -35,11 +35,12 @@ en:
     OutForDelivery: 'Out for delivery'
     OutForDeliveryDesc: 'Set this to notify the customer their order is on its way. Saving emails them once.'
   SilverShop\DeliveryScheduling\Checkout\CheckoutSlotPicker:
-    Legend: 'Choose a delivery / pickup time'
     Asap: 'As soon as possible'
-    Left: '{count} left'
     NoWindows: 'No delivery or pickup windows are currently available; we will contact you to arrange timing.'
-    LegendDate: 'Choose a delivery / pickup date'
+    Legend: 'Day and time'
+    LegendDate: 'Day'
+    PickupDay: 'Pickup day'
+    DeliveryDay: 'Delivery day'
   SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail:
     SubjectScheduled: 'Your order #{OrderNo} is scheduled'
     SubjectOut: 'Your order #{OrderNo} is on its way'
@@ -77,5 +78,18 @@ en:
     Required: 'Please choose a date.'
     Unavailable: 'This date is not available (any more) for the chosen delivery or pickup. Please choose another one.'
     NoneForMethod: 'No dates are available for this choice right now; we will contact you to arrange a date.'
+    Time: 'Time'
+    Later: 'Later'
+    LaterDays: 'more days'
   SilverShop\DeliveryScheduling\Checkout\DeliveryScheduleCheckoutComponent:
     Unavailable: 'This date is not available (any more). Please choose another one.'
+  SilverShop\DeliveryScheduling\Service\SlotAvailabilityService:
+    Today: 'Today'
+    Tomorrow: 'Tomorrow'
+  SilverShop\DeliveryScheduling\Extension\ShippingMethodScheduleExtension:
+    Choice: 'Customer chooses'
+    ChoiceDefault: 'As set under Settings > Shop'
+    ChoiceNone: 'Nothing, e.g. for a parcel service'
+    ChoiceDate: 'A day'
+    ChoiceSlots: 'A day and a time'
+    ChoiceDesc: 'What the checkout asks about the delivery or pickup moment when this method is chosen.'

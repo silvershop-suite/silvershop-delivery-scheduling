@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SilverShop\DeliveryScheduling\Checkout;
 
+use SilverShop\DeliveryScheduling\Extension\ShippingMethodScheduleExtension;
 use SilverShop\DeliveryScheduling\Forms\SchedulePickerField;
 use SilverShop\DeliveryScheduling\Model\DeliverySlot;
+use SilverShop\DeliveryScheduling\Service\ScheduleSettings;
 use SilverShop\DeliveryScheduling\Service\SlotAvailabilityService;
 use SilverShop\DeliveryScheduling\Support\OptionalCall;
 use SilverShop\Model\Order;
@@ -21,7 +23,8 @@ use SilverStripe\ORM\DataObject;
  * field from an order, {@link applyToOrder()} checks and stores the submitted value.
  *
  * A "context" is what the choices depend on: delivery, pickup, or pickup at one store
- * (silvershop-suite/click-and-collect + store-locations). The shipping method is chosen on the same form, so the
+ * (silvershop-suite/click-and-collect + store-locations), and whether the shipping method asks nothing, a day, or a day
+ * and a time ({@see ShippingMethodScheduleExtension}). The shipping method is chosen on the same form, so the
  * field carries the choices of every available method's context and shows the selected method's ones.
  */
 class CheckoutSlotPicker
@@ -40,6 +43,9 @@ class CheckoutSlotPicker
     public const CONTEXT_DELIVERY = 'delivery';
 
     public const CONTEXT_PICKUP = 'pickup';
+
+    /** Context key of a shipping method that asks nothing. */
+    public const CONTEXT_NONE = SchedulePickerField::CONTEXT_NONE;
 
     /**
      * Shipping method classes that mean "collect in store". A pickup method may link a store through a
@@ -71,11 +77,35 @@ class CheckoutSlotPicker
     }
 
     /**
-     * The context of a shipping method: pickup (at its store, when linked) or delivery.
+     * The context of a shipping method: what it delivers ({@see fulfilmentForMethod()}), and whether it asks nothing, a
+     * day, or a day and a time when that differs from the shop's setting.
      *
-     * @return array{key: string, mode: string, store: ?DataObject}
+     * @return array{key: string, mode: string, store: ?DataObject, dateOnly?: bool}
      */
     public static function contextForMethod(DataObject $method, ?Order $order = null): array
+    {
+        $context = self::fulfilmentForMethod($method, $order);
+        $choice = (string) $method->getField('ScheduleChoice');
+        if ($choice === ShippingMethodScheduleExtension::CHOICE_NONE) {
+            return ['key' => self::CONTEXT_NONE, 'mode' => $context['mode'], 'store' => null];
+        }
+
+        $choices = [ShippingMethodScheduleExtension::CHOICE_DATE, ShippingMethodScheduleExtension::CHOICE_SLOTS];
+        $dateOnly = $choice === ShippingMethodScheduleExtension::CHOICE_DATE;
+        if (in_array($choice, $choices, true) && $dateOnly !== ScheduleSettings::current()->isDateOnly()) {
+            $context['key'] .= '-' . $choice;
+            $context['dateOnly'] = $dateOnly;
+        }
+
+        return $context;
+    }
+
+    /**
+     * Pickup (at the method's store, when linked) or delivery.
+     *
+     * @return array{key: string, mode: string, store: ?DataObject, dateOnly?: bool}
+     */
+    private static function fulfilmentForMethod(DataObject $method, ?Order $order): array
     {
         $pickupOnly = $order !== null && (bool) OptionalCall::invoke($order, 'HasPickupOnlyItems', false);
         if (!self::isPickupMethod($method)) {
@@ -95,7 +125,7 @@ class CheckoutSlotPicker
     /**
      * The context of the order as it stands: its shipping method's context, else what the order implies.
      *
-     * @return array{key: string, mode: string, store: ?DataObject}
+     * @return array{key: string, mode: string, store: ?DataObject, dateOnly?: bool}
      */
     public static function orderContext(Order $order): array
     {
@@ -119,7 +149,7 @@ class CheckoutSlotPicker
      * Every context the form can end up in: one per available shipping method, plus the order's own.
      *
      * @return array{
-     *     contexts: array<string, array{key: string, mode: string, store: ?DataObject}>,
+     *     contexts: array<string, array{key: string, mode: string, store: ?DataObject, dateOnly?: bool}>,
      *     methods: array<int, string>,
      *     default: string
      * }
@@ -138,7 +168,9 @@ class CheckoutSlotPicker
         // The default is the order's own context; a shipping-method field on the same form overrides it (in the
         // browser and on submit), so a form without one still gets the choices that match the order.
         $own = self::orderContext($order);
-        $contexts[$own['key']] = $own;
+        if (array_keys($contexts) !== [self::CONTEXT_NONE]) {
+            $contexts[$own['key']] = $own;
+        }
 
         return ['contexts' => $contexts, 'methods' => $methods, 'default' => $own['key']];
     }
@@ -157,28 +189,37 @@ class CheckoutSlotPicker
         }
 
         $setup = self::contextsFor($order);
+        $asking = array_diff_key($setup['contexts'], [self::CONTEXT_NONE => true]);
+        if ($asking === []) {
+            return $fields;
+        }
+
         $labels = [];
         $optionContexts = [];
         $sortKeys = [];
+        $days = [];
 
         if ($service->isAsapEnabled()) {
             $labels[self::ASAP] = _t(self::class . '.Asap', 'As soon as possible');
-            $optionContexts[self::ASAP] = array_keys($setup['contexts']);
+            $optionContexts[self::ASAP] = array_keys($asking);
         }
 
-        foreach ($setup['contexts'] as $key => $context) {
-            foreach ($service->windowsFor($context['mode'], $context['store']) as $window) {
+        foreach ($asking as $key => $context) {
+            $windows = $service->windowsFor($context['mode'], $context['store'], null, $context['dateOnly'] ?? null);
+            foreach ($windows as $window) {
                 $value = (string) $window->Value;
                 if (!isset($labels[$value])) {
                     $slot = $window->Slot;
                     $time = $slot instanceof DeliverySlot ? (string) $slot->StartTime : '';
                     $sortKeys[$value] = $window->DateYmd . ' ' . $time;
-                    $label = (string) $window->Label;
-                    $left = (int) $window->CapacityLeft;
-                    if ($left >= 0) {
-                        $label .= ' (' . _t(self::class . '.Left', '{count} left', ['count' => $left]) . ')';
-                    }
-                    $labels[$value] = $label;
+                    $labels[$value] = (string) $window->Label;
+                    $days[$value] = [
+                        'Day' => (string) $window->DateYmd,
+                        'DayName' => (string) $window->DayName,
+                        'DayDate' => (string) $window->DayDate,
+                        'DayShort' => (string) $window->DayShort,
+                        'Time' => (string) $window->Time,
+                    ];
                 }
                 $optionContexts[$value][] = $key;
             }
@@ -203,19 +244,33 @@ class CheckoutSlotPicker
         }
 
         $legend = $service->isDateOnly()
-            ? _t(self::class . '.LegendDate', 'Choose a delivery / pickup date')
-            : _t(self::class . '.Legend', 'Choose a delivery / pickup time');
+            ? _t(self::class . '.LegendDate', 'Day')
+            : _t(self::class . '.Legend', 'Day and time');
+        $titles = [];
+        foreach ($asking as $key => $context) {
+            $titles[$key] = match ($context['mode']) {
+                DeliverySlot::MODE_PICKUP => _t(self::class . '.PickupDay', 'Pickup day'),
+                DeliverySlot::MODE_DELIVERY => _t(self::class . '.DeliveryDay', 'Delivery day'),
+                default => _t(self::class . '.LegendDate', 'Day'),
+            };
+        }
 
-        $default = null;
-        foreach ($optionContexts as $value => $contexts) {
-            if (in_array($setup['default'], $contexts, true)) {
-                $default = (string) $value;
-                break;
+        // What the customer chose before, when it is still offered; else the first choice.
+        $default = self::choiceOf($order);
+        if ($default === null || !in_array($setup['default'], $optionContexts[$default] ?? [], true)) {
+            $default = null;
+            foreach ($optionContexts as $value => $contexts) {
+                if (in_array($setup['default'], $contexts, true)) {
+                    $default = (string) $value;
+                    break;
+                }
             }
         }
 
         $field = SchedulePickerField::create(self::FIELD, $legend, $labels, $default)
             ->setOptionContexts($optionContexts)
+            ->setOptionDays($days)
+            ->setContextTitles($titles)
             ->setMethodContexts($setup['methods'])
             ->setDefaultContext($setup['default'])
             ->setChecksContext($fieldChecksContext);
@@ -226,26 +281,62 @@ class CheckoutSlotPicker
     }
 
     /**
+     * The choice stored on the order, as the value the field sends, or null without one.
+     */
+    public static function choiceOf(Order $order): ?string
+    {
+        if ((bool) $order->getField('IsAsap')) {
+            return self::ASAP;
+        }
+        $date = (string) $order->getField('RequestedDate');
+
+        return $date === '' ? null : (int) $order->getField('DeliverySlotID') . '|' . substr($date, 0, 10);
+    }
+
+    /**
      * Whether a submitted choice is bookable now, for the given shipping method or else the order's own context.
      */
     public static function isChoiceValid(Order $order, string $choice, ?int $shippingMethodId = null): bool
     {
-        $method = $shippingMethodId ? self::shippingMethod($shippingMethodId) : null;
-        $context = $method !== null ? self::contextForMethod($method, $order) : self::orderContext($order);
+        $context = self::submittedContext($order, $shippingMethodId);
+        if ($context['key'] === self::CONTEXT_NONE) {
+            return true;
+        }
 
-        return SlotAvailabilityService::create($order)->isFeasible($choice, $context['mode'], $context['store']);
+        return SlotAvailabilityService::create($order)
+            ->isFeasible($choice, $context['mode'], $context['store'], null, $context['dateOnly'] ?? null);
+    }
+
+    /**
+     * The context of the shipping method submitted with the choice, else the order's own.
+     *
+     * @return array{key: string, mode: string, store: ?DataObject, dateOnly?: bool}
+     */
+    private static function submittedContext(Order $order, ?int $shippingMethodId): array
+    {
+        $method = $shippingMethodId ? self::shippingMethod($shippingMethodId) : null;
+
+        return $method !== null ? self::contextForMethod($method, $order) : self::orderContext($order);
     }
 
     /**
      * Check the submitted choice against what is bookable right now and store it on the order (the caller writes the
      * order). A value that is malformed, no longer available, or for another store is not stored. Returns whether it
-     * was stored.
+     * was stored. A shipping method that asks nothing clears an earlier choice.
      *
      * @param array<string, mixed> $data
      * @param int|null $shippingMethodId the shipping method submitted with the value (the order may not have it yet)
      */
     public static function applyToOrder(Order $order, array $data, ?int $shippingMethodId = null): bool
     {
+        if (self::submittedContext($order, $shippingMethodId)['key'] === self::CONTEXT_NONE) {
+            $order->setField('IsAsap', false);
+            $order->setField('DeliverySlotID', 0);
+            $order->setField('RequestedDate', null);
+
+            return false;
+        }
+
         if (!array_key_exists(self::FIELD, $data)) {
             return false;
         }
@@ -274,15 +365,16 @@ class CheckoutSlotPicker
 
     private static function earliestAsapDate(Order $order, ?int $shippingMethodId = null): string
     {
-        $method = $shippingMethodId ? self::shippingMethod($shippingMethodId) : null;
-        $context = $method !== null ? self::contextForMethod($method, $order) : self::orderContext($order);
-        $window = SlotAvailabilityService::create($order)->windowsFor($context['mode'], $context['store'])->first();
+        $context = self::submittedContext($order, $shippingMethodId);
+        $window = SlotAvailabilityService::create($order)
+            ->windowsFor($context['mode'], $context['store'], null, $context['dateOnly'] ?? null)
+            ->first();
 
         return $window !== null ? (string) $window->DateYmd : date('Y-m-d');
     }
 
     /**
-     * @return array{key: string, mode: string, store: ?DataObject}
+     * @return array{key: string, mode: string, store: ?DataObject, dateOnly?: bool}
      */
     private static function pickupContext(DataObject $store): array
     {

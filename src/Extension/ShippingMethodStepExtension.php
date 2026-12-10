@@ -43,6 +43,8 @@ class ShippingMethodStepExtension extends Extension
         }
 
         foreach (CheckoutSlotPicker::fieldsFor($order) as $field) {
+            // A field pushed onto an existing form doesn't know that form, and this one reads the chosen method from it.
+            $field->setForm($form);
             $form->Fields()->push($field);
         }
     }
