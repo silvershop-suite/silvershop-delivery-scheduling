@@ -49,14 +49,18 @@ store's own opening days and closing days.
   computed for that request: a crafted value, another store's date, a full slot or a date that is no longer available
   is refused with a message, and never stored on the order.
 
-Two emails are sent, on core's shared email shell (same header, footer and look as the other shop emails), and
+Two emails can be sent, on core's shared email shell (same header, footer and look as the other shop emails), and
 stamped with the headers `silvershop-suite/notification-log` reads with zero coupling:
 
 ```
 X-SilverShop-Order-ID: {OrderID}
-X-SilverShop-Notification-Key: delivery.scheduled        (on placement — confirms the window)
+X-SilverShop-Notification-Key: delivery.scheduled        (confirms the window, once the order is certain)
 X-SilverShop-Notification-Key: delivery.out_for_delivery (when marked out for delivery)
 ```
+
+The first one is sent at the end of the request, once the order is saved and certain: paid, reserved, or arranged (an invoice,
+bank transfer, pay at pick-up). So not for an order whose payment failed or was stopped, and for a payment that is confirmed later
+it waits until then. An order without any payment, placed by your own code, gets it right away. Each order gets it once.
 
 ## Installation
 
@@ -85,6 +89,22 @@ Requires `silvershop/core ^6.2` (framework + cms ^6). Everything below is option
 
 Everything is set in the CMS under **Settings → Shop → Delivery and pickup dates** (defaults: on, time slots, "as soon
 as possible" on, no preparation time, no cutoff, 14 days ahead, Monday to Friday).
+
+The email that confirms the chosen window:
+
+```yaml
+SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail:
+  send_scheduled: false
+```
+
+| `send_scheduled` | |
+|---|---|
+| not set (default) | Sent, unless the confirmation of the order already shows the window. That is so with the email of `silvershop-suite/storefront-components` and `ConfirmationEmails.enabled` of `silvershop-suite/order-confirmation` |
+| `true` | Always sent |
+| `false` | Never sent, e.g. because your own confirmation email shows `$Order.SelectedWindowSummary` |
+
+A module or site can tell that its confirmation shows the window with an extension on `Order`:
+`updateConfirmationShowsSchedule(bool &$isShown)`. "Out for delivery" is not part of this setting.
 
 Which shipping methods count as pickup (default: click-and-collect's `PickupShippingMethod`; a pickup method's store
 comes from its `PickupStoreLocation()`):

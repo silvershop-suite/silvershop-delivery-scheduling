@@ -34,6 +34,7 @@ fr:
     db_RequestedEnd: 'Souhaité jusqu''à'
     db_IsAsap: 'Dès que possible'
     db_OutForDelivery: 'En cours de livraison'
+    db_ScheduledEmail: 'E-mail sur le créneau choisi'
     Asap: 'Dès que possible'
     Tab: 'Planification des livraisons'
     Window: 'Créneau souhaité'

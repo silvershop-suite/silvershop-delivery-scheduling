@@ -34,6 +34,7 @@ de:
     db_RequestedEnd: 'Gewünscht bis'
     db_IsAsap: 'So schnell wie möglich'
     db_OutForDelivery: 'Unterwegs'
+    db_ScheduledEmail: 'E-Mail zur gewählten Zeit'
     Asap: 'So schnell wie möglich'
     Tab: 'Lieferplanung'
     Window: 'Gewünschtes Zeitfenster'

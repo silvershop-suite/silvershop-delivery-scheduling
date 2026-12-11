@@ -17,7 +17,7 @@ use Throwable;
 
 /**
  * Builds + sends the two scheduling notifications:
- *   - delivery.scheduled        — confirms the chosen window when the order is placed.
+ *   - delivery.scheduled        — confirms the chosen window once the order is certain ({@see ScheduledEmailQueue}).
  *   - delivery.out_for_delivery — tells the buyer their order is on its way.
  *
  * The templates ride core's shared email shell (OrderEmailHeader / OrderEmailFooter), so the emails have the same
@@ -35,6 +35,13 @@ class DeliveryNotificationEmail
     public const KEY_SCHEDULED = 'delivery.scheduled';
 
     public const KEY_OUT_FOR_DELIVERY = 'delivery.out_for_delivery';
+
+    /**
+     * Whether the email that confirms the chosen window is sent: true, false, or null to decide per order. Then it is
+     * sent, unless the confirmation of the order already shows the window. An extension on Order tells that with
+     * `updateConfirmationShowsSchedule(bool &$isShown)`.
+     */
+    private static ?bool $send_scheduled = null;
 
     private static string $scheduled_template = 'SilverShop/DeliveryScheduling/Email/DeliveryScheduledEmail';
 

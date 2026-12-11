@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SilverShop\DeliveryScheduling\Extension;
 
 use SilverShop\DeliveryScheduling\Email\DeliveryNotificationEmail;
+use SilverShop\DeliveryScheduling\Email\ScheduledEmailQueue;
 use SilverShop\DeliveryScheduling\Model\DeliverySlot;
 use SilverShop\Model\Order;
 use SilverStripe\Core\Convert;
@@ -27,12 +28,21 @@ use SilverStripe\ORM\FieldType\DBDatetime;
  * @property ?string $RequestedDate
  * @property bool $IsAsap
  * @property ?string $OutForDelivery
+ * @property string $ScheduledEmail None | Due | Sent: the email that confirms the chosen window
  * @property int $DeliverySlotID
  * @method DeliverySlot DeliverySlot()
  * @extends Extension<Order>
  */
 class OrderSchedulingExtension extends Extension
 {
+    /** There is no email to send: no chosen window, or placed before this was kept. */
+    public const EMAIL_NONE = 'None';
+
+    /** It is sent as soon as the order is certain. */
+    public const EMAIL_DUE = 'Due';
+
+    public const EMAIL_SENT = 'Sent';
+
     private static array $db = [
         'RequestedDate' => 'Date',
         // The chosen block of a divided window; empty when the whole window was chosen.
@@ -40,6 +50,7 @@ class OrderSchedulingExtension extends Extension
         'RequestedEnd' => 'Time',
         'IsAsap' => 'Boolean',
         'OutForDelivery' => 'Datetime',
+        'ScheduledEmail' => "Enum('None,Due,Sent','None')",
     ];
 
     private static array $has_one = [
@@ -121,15 +132,30 @@ class OrderSchedulingExtension extends Extension
     }
 
     /**
-     * On placement, confirm the chosen window to the buyer (best-effort). Fires only for a scheduled order.
+     * On placement, note that the chosen window is to be confirmed to the buyer. Core calls this just before it saves
+     * the order and can still undo everything, so the note is saved with the order or not at all. The email itself
+     * follows when the order is certain, see {@see ScheduledEmailQueue}.
      */
     public function onPlaceOrder(): void
     {
-        if (!$this->HasSchedule()) {
+        if (!$this->HasSchedule() || DeliveryNotificationEmail::config()->get('send_scheduled') === false) {
             return;
         }
 
-        DeliveryNotificationEmail::send_scheduled($this->getOwner());
+        $owner = $this->getOwner();
+        $owner->setField('ScheduledEmail', self::EMAIL_DUE);
+        ScheduledEmailQueue::singleton()->add((int) $owner->ID);
+    }
+
+    /**
+     * The shop marks the order as paid, or starts working on it.
+     */
+    public function onStatusChange(): void
+    {
+        $owner = $this->getOwner();
+        if ($owner->getField('ScheduledEmail') === self::EMAIL_DUE) {
+            ScheduledEmailQueue::singleton()->add((int) $owner->ID);
+        }
     }
 
     /**

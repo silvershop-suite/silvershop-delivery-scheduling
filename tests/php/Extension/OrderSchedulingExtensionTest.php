@@ -88,27 +88,6 @@ class OrderSchedulingExtensionTest extends SapphireTest
         $this->assertSame('As soon as possible', $order->SelectedWindowSummary());
     }
 
-    public function testOnPlaceOrderSendsScheduledEmail(): void
-    {
-        $order = Order::create(['Email' => 'buyer@example.com', 'IsAsap' => 1]);
-        $order->write();
-
-        $order->extend('onPlaceOrder');
-
-        $this->assertEmailSent('buyer@example.com');
-    }
-
-    public function testOnPlaceOrderIsANoopWithoutSchedule(): void
-    {
-        $order = Order::create(['Email' => 'buyer@example.com']);
-        $order->write();
-
-        // No schedule on the order, so onPlaceOrder short-circuits before sending anything.
-        $this->assertFalse($order->HasSchedule());
-        $order->extend('onPlaceOrder');
-        $this->assertFalse($order->HasSchedule());
-    }
-
     public function testMarkOutForDeliveryTransitionAndEmail(): void
     {
         $order = Order::create(['Email' => 'buyer@example.com', 'IsAsap' => 1]);

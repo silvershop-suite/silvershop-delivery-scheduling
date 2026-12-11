@@ -3,10 +3,20 @@ Name: silvershop-delivery-scheduling
 After:
   - silvershop-core
   - silvershop-shipping
+  - '#requestprocessors'
 ---
 SilverShop\Model\Order:
   extensions:
     - SilverShop\DeliveryScheduling\Extension\OrderSchedulingExtension
+SilverStripe\Omnipay\Model\Payment:
+  extensions:
+    - SilverShop\DeliveryScheduling\Extension\PaymentSchedulingExtension
+# "Your order is scheduled" is sent when the request is done and everything is saved.
+SilverStripe\Core\Injector\Injector:
+  SilverStripe\Control\Director:
+    properties:
+      Middlewares:
+        SilverShopScheduledEmails: '%$SilverShop\DeliveryScheduling\Email\ScheduledEmailQueue'
 SilverShop\Page\CheckoutPageController:
   extensions:
     - SilverShop\DeliveryScheduling\Extension\ShippingMethodStepExtension

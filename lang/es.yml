@@ -34,6 +34,7 @@ es:
     db_RequestedEnd: 'Solicitado hasta'
     db_IsAsap: 'Lo antes posible'
     db_OutForDelivery: 'En reparto'
+    db_ScheduledEmail: 'Correo sobre la hora elegida'
     Asap: 'Lo antes posible'
     Tab: 'Planificación de entregas'
     Window: 'Franja solicitada'

@@ -34,6 +34,7 @@ nl:
     db_RequestedEnd: 'Gewenst tot'
     db_IsAsap: 'Zo snel mogelijk'
     db_OutForDelivery: 'Onderweg'
+    db_ScheduledEmail: 'E-mail over het gekozen moment'
     Asap: 'Zo snel mogelijk'
     Tab: 'Bezorgplanning'
     Window: 'Gewenst tijdvak'
