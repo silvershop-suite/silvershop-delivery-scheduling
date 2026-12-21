@@ -2,6 +2,8 @@
 Name: silvershop-delivery-scheduling
 After:
   - silvershop-core
+  # silvershop/core's extensions, so its Settings > Shop tabs exist before this adds one
+  - silvershop-extensions
   - silvershop-shipping
   - '#requestprocessors'
 ---

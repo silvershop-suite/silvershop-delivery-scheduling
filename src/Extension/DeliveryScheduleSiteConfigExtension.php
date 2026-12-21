@@ -10,7 +10,6 @@ use SilverStripe\Core\Extension;
 use SilverStripe\Forms\CheckboxField;
 use SilverStripe\Forms\CheckboxSetField;
 use SilverStripe\Forms\FieldList;
-use SilverStripe\Forms\HeaderField;
 use SilverStripe\Forms\NumericField;
 use SilverStripe\Forms\OptionsetField;
 use SilverStripe\Forms\TimeField;
@@ -67,8 +66,11 @@ class DeliveryScheduleSiteConfigExtension extends Extension
             $workingDays->setValue(ScheduleSettings::DEFAULT_WORKING_DAYS);
         }
 
-        $fields->addFieldsToTab('Root.Shop', [
-            HeaderField::create('DeliveryScheduleHeader', _t($prefix . 'Header', 'Delivery and pickup dates')),
+        // Settings > Shop > Delivery and pickup dates: a tab among silvershop/core's shop tabs, or a tab of its own.
+        $tab = $fields->fieldByName('Root.Shop.ShopTabs')
+            ? 'Root.Shop.ShopTabs.DeliverySchedule'
+            : 'Root.DeliverySchedule';
+        $fields->addFieldsToTab($tab, [
             CheckboxField::create('DeliveryScheduleEnabled', _t($prefix . 'Enabled', 'Let customers choose a date'))
                 ->setDescription(_t(
                     $prefix . 'EnabledDesc',
@@ -114,5 +116,6 @@ class DeliveryScheduleSiteConfigExtension extends Extension
                     'Time slots only: minutes needed before a slot can start, unless the slot sets its own.'
                 )),
         ]);
+        $fields->findOrMakeTab($tab)->setTitle(_t($prefix . 'Header', 'Delivery and pickup dates'));
     }
 }
