@@ -50,6 +50,18 @@ class DeliveryScheduleSiteConfigExtension extends Extension
         'DeliveryScheduleHorizonDays' => 14,
     ];
 
+    /**
+     * The working days as the settings form shows them: nothing saved (or nothing ticked) is Monday to Friday, so those
+     * boxes are ticked. A value set on the field in updateCMSFields() doesn't show: the form loads the saved value over
+     * it. The schedule reads the column itself, the same way ({@see ScheduleSettings::parseWeekdays()}).
+     */
+    public function getDeliveryScheduleWorkingDays(): string
+    {
+        $days = ScheduleSettings::parseWeekdays((string) $this->getOwner()->getField('DeliveryScheduleWorkingDays'));
+
+        return (string) json_encode(array_map('strval', $days));
+    }
+
     public function updateCMSFields(FieldList $fields): void
     {
         $prefix = self::class . '.';
@@ -62,9 +74,6 @@ class DeliveryScheduleSiteConfigExtension extends Extension
             'Days on which orders are prepared and delivered. The preparation time counts these days. Pickup at a '
             . 'store follows that store\'s opening hours and closing days instead. Nothing ticked = Monday to Friday.'
         ));
-        if ((string) $this->getOwner()->getField('DeliveryScheduleWorkingDays') === '') {
-            $workingDays->setValue(ScheduleSettings::DEFAULT_WORKING_DAYS);
-        }
 
         // Settings > Shop > Delivery and pickup dates: a tab among silvershop/core's shop tabs, or a tab of its own.
         $tab = $fields->fieldByName('Root.Shop.ShopTabs')

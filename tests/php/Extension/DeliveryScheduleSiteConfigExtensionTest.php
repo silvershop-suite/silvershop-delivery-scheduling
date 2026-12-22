@@ -7,6 +7,7 @@ namespace SilverShop\DeliveryScheduling\Tests\Extension;
 use SilverShop\DeliveryScheduling\Extension\DeliveryScheduleSiteConfigExtension;
 use SilverStripe\Dev\SapphireTest;
 use SilverStripe\Forms\FieldList;
+use SilverStripe\Forms\Form;
 use SilverStripe\Forms\Tab;
 use SilverStripe\Forms\TabSet;
 use SilverStripe\SiteConfig\SiteConfig;
@@ -29,6 +30,25 @@ class DeliveryScheduleSiteConfigExtensionTest extends SapphireTest
         );
         $this->assertCount(1, $shopTabs);
         $this->assertNotNull($fields->fieldByName('Root.Shop.ShopTabs.DeliverySchedule.DeliveryScheduleEnabled'));
+    }
+
+    /**
+     * Nothing saved means Monday to Friday, so the form shows those boxes ticked (it used to show none: the form loads
+     * the saved value over a value set in updateCMSFields()). A saved choice shows as it is.
+     */
+    public function testWorkingDaysShowMondayToFridayWhenNothingIsSaved(): void
+    {
+        $config = SiteConfig::current_site_config();
+        $config->DeliveryScheduleWorkingDays = '';
+        $form = Form::create(null, 'Form', $config->getCMSFields(), FieldList::create());
+        $form->loadDataFrom($config);
+        $this->assertSame(['1', '2', '3', '4', '5'], array_map('strval', array_values((array) $form->Fields()
+            ->dataFieldByName('DeliveryScheduleWorkingDays')->getValueArray())));
+
+        $config->DeliveryScheduleWorkingDays = '["2","6"]';
+        $form->loadDataFrom($config);
+        $this->assertSame(['2', '6'], array_map('strval', array_values((array) $form->Fields()
+            ->dataFieldByName('DeliveryScheduleWorkingDays')->getValueArray())));
     }
 
     public function testATabOfItsOwnWithoutTheShopTabs(): void
